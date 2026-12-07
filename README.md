@@ -9,7 +9,7 @@ Landing page for ReadBabel: project intro plus an email waitlist backed by [Kit]
 ## Setup
 
 ```bash
-cp .env.example .env.local   # fill in KIT_API_KEY and KIT_FORM_ID
+cp .env.example .env.local   # fill in KIT_API_KEY
 npm install
 npm run dev
 ```
@@ -17,9 +17,7 @@ npm run dev
 | Variable | Where to find it |
 | --- | --- |
 | `KIT_API_KEY` | Kit → Settings → Developer → API keys (v4) |
-| `KIT_FORM_ID` | Numeric id in the URL of the Kit form that holds the waitlist |
 | `NEXT_PUBLIC_GITHUB_URL` | Optional. Shows a GitHub link in the header |
 
-On submit the action upserts the subscriber (`POST /v4/subscribers`) and then adds them to the form
-(`POST /v4/forms/{id}/subscribers`). Whether Kit sends a confirmation email depends on the form's
-double opt-in setting in Kit.
+On submit the action upserts the subscriber (`POST /v4/subscribers`). New signups appear in Kit's
+subscriber list; no confirmation email is sent.
