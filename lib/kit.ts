@@ -10,66 +10,40 @@ export type SubscribeResult =
 
 type KitErrorBody = { errors?: string[] }
 
-function getConfig() {
+/**
+ * Adds an email to the Kit subscriber list.
+ * Kit upserts: 201 means a new subscriber, 200 means they already existed.
+ */
+export async function subscribeToWaitlist(
+  email: string
+): Promise<SubscribeResult> {
   const apiKey = process.env.KIT_API_KEY
-  const formId = process.env.KIT_FORM_ID
-  if (!apiKey || !formId) {
-    throw new Error("KIT_API_KEY and KIT_FORM_ID must be set")
+  if (!apiKey) {
+    throw new Error("KIT_API_KEY must be set")
   }
-  return { apiKey, formId }
-}
 
-async function kitPost(path: string, apiKey: string, body: unknown) {
-  return fetch(`${KIT_API_URL}${path}`, {
+  const response = await fetch(`${KIT_API_URL}/subscribers`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
       "X-Kit-Api-Key": apiKey,
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ email_address: email }),
     cache: "no-store",
   })
-}
 
-async function logKitError(step: string, response: Response) {
-  const body = (await response.json().catch(() => ({}))) as KitErrorBody
-  console.error(`Kit ${step} failed (${response.status}):`, body.errors)
-}
-
-/**
- * Adds an email to the Kit waitlist form.
- * Kit v4 needs the subscriber to exist before it can join a form,
- * so we upsert the subscriber first, then add them to the form.
- */
-export async function subscribeToWaitlist(
-  email: string,
-  referrer?: string
-): Promise<SubscribeResult> {
-  const { apiKey, formId } = getConfig()
-
-  const created = await kitPost("/subscribers", apiKey, {
-    email_address: email,
-  })
-  if (created.status === 422) {
-    return { status: "invalid-email" }
-  }
-  if (!created.ok) {
-    await logKitError("create subscriber", created)
-    return { status: "error" }
-  }
-
-  const added = await kitPost(
-    `/forms/${encodeURIComponent(formId)}/subscribers`,
-    apiKey,
-    { email_address: email, referrer }
-  )
-  if (added.status === 201) {
+  if (response.status === 201) {
     return { status: "subscribed" }
   }
-  if (added.status === 200) {
+  if (response.status === 200) {
     return { status: "already-subscribed" }
   }
-  await logKitError("add subscriber to form", added)
+  if (response.status === 422) {
+    return { status: "invalid-email" }
+  }
+
+  const body = (await response.json().catch(() => ({}))) as KitErrorBody
+  console.error(`Kit create subscriber failed (${response.status}):`, body.errors)
   return { status: "error" }
 }

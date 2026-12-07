@@ -1,7 +1,5 @@
 "use server"
 
-import { headers } from "next/headers"
-
 import { subscribeToWaitlist } from "@/lib/kit"
 
 export type WaitlistState = {
@@ -29,14 +27,13 @@ export async function joinWaitlist(
   }
 
   try {
-    const referrer = (await headers()).get("referer") ?? undefined
-    const result = await subscribeToWaitlist(email, referrer)
+    const result = await subscribeToWaitlist(email)
 
     switch (result.status) {
       case "subscribed":
         return {
           status: "success",
-          message: "You're on the list! Check your inbox to confirm.",
+          message: "You're on the list! We'll be in touch.",
         }
       case "already-subscribed":
         return {
